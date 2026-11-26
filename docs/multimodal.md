@@ -61,6 +61,14 @@ Filetrans 会把音频存到供应商临时空间，本地不持久化不等于�
 
 ## TTS 与自动回复
 
+### 发送语音 1.25 倍速（2026-11-26，已编写，待实际试听）
+
+完整 WAV 合成统一使用 1.25 倍语速：qwen3-tts-flash-realtime 及快照在 `session.update.session` 设置 `speech_rate=1.25`，qwen-audio-3.1-tts-flash/plus 在 `run-task.payload.parameters` 设置 `rate=1.25`。官方两种协议均提供 0.5～2.0 的语速参数，直接由供应商合成，不额外进行本地变速；音调保持默认。
+
+范围包括 QQ 自动/工具语音回复、手动文字转语音、定时任务和后台试听。已有上传音频不重新处理，网页实时通话沿用独立链路。保留 24 kHz PCM、首尾缓冲和私聊 SILK 转码，无新增依赖、环境变量或数据库迁移。部署并重启后端后，新合成的语音生效；已合成待发送的音频需重新合成。
+
+依据：[Realtime 客户端事件](https://help.aliyun.com/zh/model-studio/qwen-tts-realtime-client-events)、[Qwen-Audio-TTS 客户端事件](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-client-events)。已静态核对参数及共享调用路径，`git diff --check` 通过；未运行测试、调用付费 TTS 或部署，实际听感待试听。
+
 qwen3-tts-flash-realtime 通过专用 WebSocket 输出 24 kHz 单声道 16 位 PCM WAV，默认 Bunny；支持预设音色，此旧模型不支持复刻；新版 Qwen-Audio-TTS 复刻接入见文末。合成 60 秒预算、不重试，音频最多 3.5 MB。
 
 自动语音要求不超过 300 字、无代码块/链接/表格、满足策略、无附件警告且剩余至少 80 秒。私聊转 SILK，群聊 WAV。准备预算最多 65 秒；合成、转码或上传失败回退文字，最终发送开始后不补发文字，避免重复。最终媒体发送 10 秒，超时记送达未知。

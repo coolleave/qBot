@@ -16,6 +16,8 @@ from qbot.media import MAX_MEDIA_BYTES
 logger = logging.getLogger(__name__)
 
 SAMPLE_RATE = 24000
+# 两种 TTS 协议共用语速，由供应商调速，保留原有音调与首尾缓冲。
+SPEECH_RATE = 1.25
 LEADING_SILENCE_MS = 200
 TRAILING_SILENCE_MS = 350
 EDGE_FADE_MS = 5
@@ -66,7 +68,8 @@ async def synthesize(provider: dict, text: str, voice: str) -> bytes:
                     await ws.send(json.dumps({"event_id": uuid4().hex, "type": kind, **values}))
 
                 await send("session.update", session={"mode": "commit", "voice": voice,
-                           "response_format": "pcm", "sample_rate": SAMPLE_RATE})
+                           "response_format": "pcm", "sample_rate": SAMPLE_RATE,
+                           "speech_rate": SPEECH_RATE})
                 configured = False
                 finished = False
                 async for raw in ws:
@@ -125,7 +128,7 @@ async def synthesize_audio_tts(provider: dict, text: str, voice: str) -> bytes:
                                                           "streaming": "duplex"}, "payload": payload}))
                 await send("run-task", {"task_group": "audio", "task": "tts", "function": "SpeechSynthesizer",
                     "model": provider["model_name"], "parameters": {"text_type": "PlainText", "voice": voice,
-                    "format": "pcm", "sample_rate": SAMPLE_RATE}, "input": {}})
+                    "format": "pcm", "sample_rate": SAMPLE_RATE, "rate": SPEECH_RATE}, "input": {}})
                 async for raw in ws:
                     if isinstance(raw, bytes):
                         if not started or len(pcm) + len(raw) > MAX_RAW_PCM_BYTES:
